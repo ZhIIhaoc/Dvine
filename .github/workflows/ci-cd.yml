@@ -1,0 +1,89 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: DVINE-MVP/frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: DVINE-MVP/frontend/package-lock.json
+      - run: npm ci --legacy-peer-deps
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: npm test -- --run
+      - run: npm run build
+      - run: tar -czf frontend.tar.gz -C dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: DVINE-MVP/frontend/frontend.tar.gz
+          if-no-files-found: error
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: DVINE-MVP/backend/DVINE-EXPERIENCE
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build without local configuration and run authentication unit tests
+        run: |
+          mv DVINE-API/src/main/resources/application.yml "$RUNNER_TEMP/application.yml"
+          mvn -B -ntp clean verify -Dtest=AuthControllerTest -Dsurefire.failIfNoSpecifiedTests=false
+          test -s DVINE-API/target/surefire-reports/TEST-com.dvineapi.controller.AuthControllerTest.xml
+          cp DVINE-API/target/*.jar backend.jar
+          jar tf backend.jar > entries.txt
+          if grep -q '/application.yml$' entries.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend
+          path: DVINE-MVP/backend/DVINE-EXPERIENCE/backend.jar
+          if-no-files-found: error
+
+  release:
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish verified builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum backend.jar frontend.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --generate-notes --notes "Supply an external application.yml alongside backend.jar." \
+            backend.jar frontend.tar.gz SHA256SUMS

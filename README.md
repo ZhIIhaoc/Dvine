@@ -2,6 +2,19 @@
 
 A comprehensive platform for discovering and booking wine tours, featuring a React frontend and Spring Boot backend with Stripe payment integration.
 
+## CI/CD
+
+[![CI/CD](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml)
+
+Pull requests into `main` and pushes to `main` run two jobs in parallel.
+
+- **React / Node 22** runs the Vitest suite and builds the Vite production bundle.
+- **Spring Boot / Java 17** builds all Maven modules and runs the isolated Mockito tests in `AuthControllerTest`. Spring integration tests and Cypress require a running service stack and are outside this workflow.
+
+Each successful job uploads its build to GitHub Actions. Pushing a version tag such as `v1.0.0` reruns both jobs. Once both pass, GitHub Actions publishes the same `frontend.tar.gz` and `backend.jar` with `SHA256SUMS` to [GitHub Releases](https://github.com/ZhIIhaoc/Dvine/releases).
+
+The JAR excludes local configuration. Supply your own `application.yml` in the working directory when running `java -jar backend.jar`. Serve the extracted frontend with SPA fallback to `index.html`. The workflow does not deploy to a live server.
+
 ## Prerequisites
 
 Before starting, ensure you have the following installed:
