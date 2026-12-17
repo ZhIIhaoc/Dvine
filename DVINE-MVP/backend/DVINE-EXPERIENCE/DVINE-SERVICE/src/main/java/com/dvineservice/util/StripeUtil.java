@@ -63,6 +63,10 @@ public class StripeUtil {
     
     @PostConstruct
     public void init() throws StripeException {
+        if (stripeSecretKey.isBlank()) {
+            log.info("Stripe is disabled");
+            return;
+        }
         Stripe.apiKey = stripeSecretKey;
         log.info("Stripe API initialized with secret key");
         // Initialize subscription products
@@ -124,7 +128,9 @@ public class StripeUtil {
      */
     public Event constructWebhookEvent(String payload, String signature) throws SignatureVerificationException {
         log.info("Stripe webhook event received");
-        log.info("webhookSecret: {}", webhookSecret);
+        if (webhookSecret.isBlank() || stripeSecretKey.isBlank()) {
+            throw new IllegalStateException("Stripe webhooks are disabled");
+        }
         return Webhook.constructEvent(payload, signature, webhookSecret);
     }
     

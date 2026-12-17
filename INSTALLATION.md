@@ -2,9 +2,11 @@
 
 ### Step 1: Clone the Repository
 ```bash
-git clone <repository-url>
-cd DVINE
+git clone https://github.com/ZhIIhaoc/Dvine.git
+cd Dvine
 ```
+
+Create the private root `.env` as described in the [quick start](README.md#quick-start). For payments, follow the [Stripe setup](STRIPE_WEBHOOK_GUIDE.md).
 
 ### Step 2: Build Docker Images
 **Important:** You must build the Docker images before running the application. This is required because:
@@ -13,7 +15,7 @@ cd DVINE
 - The Stripe webhook setup depends on the backend service being available
 
 ```bash
-docker-compose build
+docker compose build
 ```
 
 This command will:
@@ -36,8 +38,8 @@ This command will:
 
 **Option 2 - Using Command Prompt/PowerShell:**
 ```cmd
-docker-compose build
-docker-compose up --build
+docker compose build
+docker compose up --build
 ```
 *Note: Windows users using Command Prompt will need to manually set the STRIPE_WEBHOOK_SECRET environment variable or use the fallback webhook secret from the configuration file.*
 

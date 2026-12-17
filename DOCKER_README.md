@@ -15,11 +15,12 @@ Launch both frontend, backend and database services with one command.
 
 ## Quick Start
 
-Run the following commands in the project root directory:
+Create a private root `.env` using the [quick start](README.md#quick-start). Then run this command in the repository root:
 
 ```bash
 # Build and start all services
-docker-compose up --build
+docker compose up --build
+```
 
 ## Access Applications
 - **Frontend Application**: http://localhost:5173

@@ -12,6 +12,15 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check-secrets.py
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -69,7 +78,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [frontend, backend]
+    needs: [secrets, frontend, backend]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 5

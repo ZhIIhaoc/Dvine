@@ -1,13 +1,12 @@
-version: '3.8'
 
 services:
   # Database
   db:
     image: mysql:8.4
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: 1234
+      MYSQL_ROOT_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}
       MYSQL_DATABASE: dvine_db
     volumes:
       - db-data:/var/lib/mysql
@@ -19,20 +18,21 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - dvine-network
 
   # Stripe CLI for webhook testing
   stripe-cli:
     image: stripe/stripe-cli:latest
-    command: ["listen", "--api-key", "sk_test_51Rm729GfQkMoi85m3625oChFNXNhgKoeiGpupVUvyDZRfdOzCK3ShhwUB3XW73710JUoVxnXoYusJUF6qG948h1r00BsztoKNv", "--forward-to", "http://backend:8080/webhooks/stripe"]
+    profiles: ["payments"]
+    command: ["listen", "--forward-to", "http://backend:8080/webhooks/stripe"]
     environment:
-      - STRIPE_SECRET_KEY=sk_test_51Rm729GfQkMoi85m3625oChFNXNhgKoeiGpupVUvyDZRfdOzCK3ShhwUB3XW73710JUoVxnXoYusJUF6qG948h1r00BsztoKNv
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+    logging:
+      driver: "none"
     networks:
       - dvine-network
-    volumes:
-      - ./shared:/shared
     depends_on:
       - backend
     restart: unless-stopped
@@ -46,12 +46,17 @@ services:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/dvine_db
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/dvine_db
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 1234
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
     networks:
       - dvine-network
 

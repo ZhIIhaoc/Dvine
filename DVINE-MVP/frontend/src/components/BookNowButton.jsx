@@ -1,12 +1,7 @@
 import React, { useState, useContext } from "react";
-import { loadStripe } from "@stripe/stripe-js";
 import { Button, CircularProgress } from "@mui/material";
 import { AuthContext } from "./AuthContext";
 import PropTypes from "prop-types";
-
-const STRIPE_PUBLIC_KEY =
-    "pk_test_51Rm729GfQkMoi85mj5PvXe7k8AmUiMPTEsV6Pnxp3CWzcXc6emlYgQUwoLLa38sjOwqdJlXzI6U7lKKGCWRK9iIq00VLMXP3Tz";
-const stripePromise = loadStripe(STRIPE_PUBLIC_KEY);
 
 
 /**

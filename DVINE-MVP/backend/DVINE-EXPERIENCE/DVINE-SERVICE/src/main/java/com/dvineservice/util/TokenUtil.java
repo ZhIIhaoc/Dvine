@@ -22,8 +22,14 @@ import java.util.concurrent.TimeUnit;
 public class TokenUtil {
     private static final Logger log = LoggerFactory.getLogger(TokenUtil.class);
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
+    private final String jwtSecret;
+
+    public TokenUtil(@Value("${jwt.secret}") String jwtSecret) {
+        if (jwtSecret.isBlank() || jwtSecret.length() < 32) {
+            throw new IllegalStateException("Set JWT_SECRET to at least 32 random characters");
+        }
+        this.jwtSecret = jwtSecret;
+    }
 
     @Value("${jwt.access-token-expiration}")
     private Long accessTokenExpiration;
