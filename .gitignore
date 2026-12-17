@@ -6,3 +6,15 @@ shared/
 package-lock.json
 CLAUDE.md
 
+
+# Local credentials and private configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.*
+application-secrets.*
+secrets/

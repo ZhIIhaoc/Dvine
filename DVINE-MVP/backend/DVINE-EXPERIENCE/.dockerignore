@@ -1,0 +1,9 @@
+**/.env*
+**/*.pem
+**/*.key
+**/*.jks
+**/*.p12
+**/secrets
+**/application-local.*
+**/application-secrets.*
+**/target

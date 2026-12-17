@@ -28,9 +28,19 @@ To explore the catalogue locally, use **Docker Desktop** for MySQL and Redis, **
 ```bash
 git clone https://github.com/ZhIIhaoc/Dvine.git
 cd Dvine
+# Create a private file once. The subshell refuses to overwrite an existing .env.
+(
+  set -euC
+  umask 077
+  db_password=$(openssl rand -hex 24)
+  signing_key=$(openssl rand -hex 32)
+  printf 'SPRING_DATASOURCE_PASSWORD=%s\nJWT_SECRET=%s\n' "$db_password" "$signing_key" > .env
+)
 docker compose up -d db redis
 docker compose logs -f db
 ```
+
+The command uses OpenSSL. See [.env.example](.env.example) for optional settings. Keep the root `.env` private. Changing the file does not rotate an existing MySQL account. Update that account separately and use the matching password. A new JWT key invalidates existing tokens.
 
 Wait for MySQL to finish initialisation and accept connections on port 3306. Press Ctrl+C to leave the log view. The containers keep running. MySQL loads the [schema and sample data](DVINE-MVP/db) only when its data volume is empty.
 
@@ -39,7 +49,7 @@ Wait for MySQL to finish initialisation and accept connections on port 3306. Pre
 ```bash
 cd DVINE-MVP/backend/DVINE-EXPERIENCE
 mvn -DskipTests package
-java -jar DVINE-API/target/DVINE-API-0.0.1-SNAPSHOT.jar
+java -jar DVINE-API/target/DVINE-API-0.0.1-SNAPSHOT.jar --spring.config.additional-location="file:../../../.env[.properties]"
 ```
 
 Keep this terminal open. Visit [Swagger UI](http://localhost:8080/swagger-ui/index.html) to inspect the API. The local configuration expects MySQL on port 3306 and Redis on port 6379.
@@ -65,10 +75,12 @@ Use your own test credentials. Keep them outside version control and override th
 
 | Feature | Configuration |
 | --- | --- |
-| Stripe Checkout and subscriptions | Set `STRIPE_SECRET_KEY` and `STRIPE_PUBLIC_KEY` for the same test account. |
+| Stripe Checkout and subscriptions | Set `STRIPE_SECRET_KEY` for a test account. The backend initialises subscription products at startup. See the [webhook guide](STRIPE_WEBHOOK_GUIDE.md). |
 | Payment confirmation | Run `stripe listen --forward-to localhost:8080/webhooks/stripe` with the authenticated Stripe CLI. Set `STRIPE_WEBHOOK_SECRET` in the API terminal to the signing secret from that listener. Keep the listener running. |
-| Verification email | Configure Amazon SES credentials, region and a verified sender under `aws.ses`. |
-| Image uploads | Configure Amazon S3 credentials, region and bucket under `aws.s3`. |
+| Verification email | Configure the region and a verified sender under `aws.ses`. |
+| Image uploads | Configure the region and bucket under `aws.s3`. |
+
+S3 and SES use the AWS SDK default credential chain. For a local Java process use a dedicated AWS profile or temporary environment credentials. Compose forwards the optional AWS variables from the root `.env` to the backend only. Never put credentials in `VITE_*` variables.
 
 See the [Spring configuration](DVINE-MVP/backend/DVINE-EXPERIENCE/DVINE-API/src/main/resources/application.yml) for the property names. The bundled settings are for local development. Use separate credentials and a private JWT signing key for any hosted environment.
 
@@ -100,7 +112,7 @@ flowchart LR
 
 [![CI/CD](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml)
 
-[GitHub Actions](.github/workflows/ci-cd.yml) runs two jobs in parallel on pull requests into `main` and pushes to `main`. The frontend job runs Vitest and builds the production bundle. The backend job builds all Maven modules and runs the isolated Mockito tests in `AuthControllerTest`.
+[GitHub Actions](.github/workflows/ci-cd.yml) checks tracked files for common credential patterns and runs two build jobs in parallel on pull requests into `main` and pushes to `main`. The frontend job runs Vitest and builds the production bundle. The backend job builds all Maven modules and runs the isolated Mockito tests in `AuthControllerTest`.
 
 To run the same test suites locally after installing dependencies, start at the repository root.
 
@@ -113,6 +125,6 @@ Spring integration tests and Cypress end-to-end tests run separately and require
 
 ### Versioned releases
 
-Pushing a tag such as `v1.0.0` reruns both jobs. When both pass, the workflow publishes `frontend.tar.gz`, `backend.jar` and `SHA256SUMS` to [GitHub Releases](https://github.com/ZhIIhaoc/Dvine/releases).
+Pushing a tag such as `v1.0.0` reruns all three checks. When all pass, the workflow publishes `frontend.tar.gz`, `backend.jar` and `SHA256SUMS` to [GitHub Releases](https://github.com/ZhIIhaoc/Dvine/releases).
 
 The release JAR excludes `application.yml`. Supply your own configuration in the working directory when running `java -jar backend.jar`. Serve the extracted frontend with a fallback to `index.html` for client-side routes. Deployment to a live server is a separate step.

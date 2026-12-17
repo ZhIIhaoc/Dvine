@@ -34,7 +34,6 @@ public class UserController {
     @ResponseStatus(HttpStatus.OK)
     @PutMapping("/profile")
     public ReturnResult updateUserProfile(@RequestBody User user){
-        log.info("updateUserProfile: {}", user);
         userService.updateUserProfile(user);
         return ReturnResult.success();
     }

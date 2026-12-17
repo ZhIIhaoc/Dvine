@@ -47,7 +47,6 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/register")
     public ReturnResult register(@RequestBody User user){
-        log.info("User Register:{}", user);
         TokenResponse tokens = authService.register(user);
         return ReturnResult.success(tokens);
     }
@@ -73,7 +72,6 @@ public class AuthController {
     @ResponseStatus(HttpStatus.OK)
     @PostMapping("/refresh")
     public ReturnResult refreshToken(@RequestBody TokenRefreshRequest request){
-        log.info("Refresh Token:{}", request);
         TokenResponse tokens = authService.refreshToken(request);
         return ReturnResult.success(tokens);
 
