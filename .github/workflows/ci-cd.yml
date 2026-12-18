@@ -66,7 +66,7 @@ jobs:
       - name: Build without local configuration and run authentication unit tests
         run: |
           mv DVINE-API/src/main/resources/application.yml "$RUNNER_TEMP/application.yml"
-          mvn -B -ntp clean verify -Dtest=AuthControllerTest -Dsurefire.failIfNoSpecifiedTests=false
+          mvn -B -ntp clean verify -Dtest='AuthControllerTest,BookingServiceConfirmBookingEventTest,SesBookingConfirmationEmailServiceTest,BookingConfirmedKafkaFlowTest' -Dsurefire.failIfNoSpecifiedTests=false
           test -s DVINE-API/target/surefire-reports/TEST-com.dvineapi.controller.AuthControllerTest.xml
           cp DVINE-API/target/*.jar backend.jar
           jar tf backend.jar > entries.txt

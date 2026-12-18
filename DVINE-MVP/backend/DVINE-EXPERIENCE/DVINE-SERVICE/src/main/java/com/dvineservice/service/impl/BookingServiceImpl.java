@@ -7,6 +7,7 @@ import com.dvinedao.domain.*;
 import com.dvinedao.mapper.BookingMapper;
 import com.dvinedao.mapper.PaymentMapper;
 import com.dvinedao.mapper.UserMapper;
+import com.dvineservice.event.BookingConfirmedEvent;
 import com.dvineservice.exception.BookingNotFoundException;
 import com.dvineservice.exception.InvalidBookingStatusException;
 import com.dvineservice.exception.NotFoundException;
@@ -21,6 +22,7 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +53,8 @@ public class BookingServiceImpl implements BookingService {
     private PaymentService paymentService;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -172,6 +176,9 @@ public class BookingServiceImpl implements BookingService {
 
         booking.setStatus(Booking.BookingStatus.CONFIRMED);
         bookingMapper.updateBooking(booking);
+
+        // Delivered to Kafka only after this transaction commits (see KafkaBookingEventBridge)
+        eventPublisher.publishEvent(BookingConfirmedEvent.from(booking));
 
         log.info("Confirmed booking {} via Stripe session {}", bookingId, stripeSession.getId());
     }
