@@ -55,7 +55,9 @@ import static org.mockito.Mockito.verify;
                 "dvine.events.kafka.enabled=true",
                 "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
                 "dvine.events.kafka.partitions=1",
-                "dvine.events.kafka.notifications-group=kafka-flow-test"
+                "dvine.events.kafka.notifications-group=kafka-flow-test",
+                "logging.level.org.springframework.kafka.listener=DEBUG",
+                "logging.level.org.springframework.kafka.core=DEBUG"
         })
 @EmbeddedKafka(partitions = 1)
 @DirtiesContext
@@ -131,6 +133,7 @@ class BookingConfirmedKafkaFlowTest {
 
         // 1 attempt + 2 retries; the claim is released after each failure so every retry really runs
         verify(emailService, timeout(WAIT.toMillis()).times(3)).sendBookingConfirmation(argThat(e -> e != null && "DV-FAIL".equals(e.bookingReference())));
+        verify(emailService, after(3000).times(3)).sendBookingConfirmation(argThat(e -> e != null && "DV-FAIL".equals(e.bookingReference())));
 
         Map<String, Object> props = KafkaTestUtils.consumerProps("dlt-reader", "false", broker);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
