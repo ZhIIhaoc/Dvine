@@ -12,6 +12,9 @@ spring:
       port: 6379
   jackson:
     default-property-inclusion: NON_NULL # ignore null value in response
+  kafka:
+    # Serialisation and delivery settings are set in code (KafkaEventsConfig)
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
   servlet:
     multipart:
       max-file-size: 10MB
@@ -62,3 +65,13 @@ email:
 springdoc:
   swagger-ui:
     url: /OpenAPI.yaml
+
+# Booking events over Kafka (off unless DVINE_EVENTS_KAFKA_ENABLED=true; see docs/EVENTS.md)
+dvine:
+  events:
+    kafka:
+      enabled: ${DVINE_EVENTS_KAFKA_ENABLED:false}
+      booking-confirmed-topic: dvine.booking-confirmed
+      notifications-group: dvine-notifications
+      partitions: 3
+      retries: 2

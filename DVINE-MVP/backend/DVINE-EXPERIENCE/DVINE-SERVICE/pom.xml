@@ -38,6 +38,12 @@
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
 
+        <!-- Booking events: publish BookingConfirmed to Kafka, consume it to send emails -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>com</groupId>
             <artifactId>DVINE-DAO</artifactId>

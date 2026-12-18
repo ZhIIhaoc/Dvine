@@ -18,6 +18,7 @@ DVINE connects travellers with wine tour operators. Travellers can compare trips
 1. A traveller chooses a tour and the number of places. DVINE records the applicable price per person and creates a pending booking.
 2. Stripe Checkout handles payment and redirects the traveller back to DVINE.
 3. Stripe also sends a signed event to [the webhook controller](DVINE-MVP/backend/DVINE-EXPERIENCE/DVINE-API/src/main/java/com/dvineapi/controller/StripeWebhookController.java). The backend processes the payment event and confirms the booking independently of the browser redirect.
+4. Once the booking is saved, DVINE publishes a `BookingConfirmed` event to Kafka and a consumer emails the traveller their confirmation. See [booking events](docs/EVENTS.md).
 
 ## Quick start
 
@@ -41,6 +42,8 @@ docker compose logs -f db
 ```
 
 The command uses OpenSSL. See [.env.example](.env.example) for optional settings. Keep the root `.env` private. Changing the file does not rotate an existing MySQL account. Update that account separately and use the matching password. A new JWT key invalidates existing tokens.
+
+To also start Kafka for [booking events](docs/EVENTS.md), and wait until every service is ready, run `scripts/dev-up.sh` instead.
 
 Wait for MySQL to finish initialisation and accept connections on port 3306. Press Ctrl+C to leave the log view. The containers keep running. MySQL loads the [schema and sample data](DVINE-MVP/db) only when its data volume is empty.
 
@@ -98,6 +101,8 @@ flowchart LR
     Service --> Stripe[Stripe Checkout]
     Stripe -->|Webhooks| API
     Service --> AWS[S3 and SES]
+    Service -->|BookingConfirmed| Kafka[(Kafka)]
+    Kafka --> Notify[Confirmation emails] --> AWS
 ```
 
 | Directory | Responsibility |
@@ -112,7 +117,7 @@ flowchart LR
 
 [![CI/CD](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/ZhIIhaoc/Dvine/actions/workflows/ci-cd.yml)
 
-[GitHub Actions](.github/workflows/ci-cd.yml) checks tracked files for common credential patterns and runs two build jobs in parallel on pull requests into `main` and pushes to `main`. The frontend job runs Vitest and builds the production bundle. The backend job builds all Maven modules and runs the isolated Mockito tests in `AuthControllerTest`.
+[GitHub Actions](.github/workflows/ci-cd.yml) checks tracked files for common credential patterns and runs two build jobs in parallel on pull requests into `main` and pushes to `main`. The frontend job runs Vitest and builds the production bundle. The backend job builds all Maven modules and runs the isolated Mockito tests in `AuthControllerTest` plus the booking-event tests, including an end-to-end test against an embedded Kafka broker.
 
 To run the same test suites locally after installing dependencies, start at the repository root.
 
