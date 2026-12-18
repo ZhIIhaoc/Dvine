@@ -33,6 +33,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -135,7 +136,7 @@ class BookingConfirmedKafkaFlowTest {
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (Consumer<String, String> consumer = new DefaultKafkaConsumerFactory<>(
                 props, new StringDeserializer(), new StringDeserializer()).createConsumer()) {
-            broker.consumeFromAnEmbeddedTopic(consumer, BookingEventTopics.BOOKING_CONFIRMED_DLT);
+            consumer.subscribe(List.of(BookingEventTopics.BOOKING_CONFIRMED_DLT));
             ConsumerRecord<String, String> dead = KafkaTestUtils.getSingleRecord(consumer, BookingEventTopics.BOOKING_CONFIRMED_DLT, WAIT);
             assertThat(dead.key()).isEqualTo("DV-FAIL");
             assertThat(dead.value()).contains("DV-FAIL");
