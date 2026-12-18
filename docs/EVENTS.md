@@ -21,7 +21,7 @@ sequenceDiagram
     Listener->>SES: send confirmation email
 ```
 
-The feature is off by default. Turn it on with `DVINE_EVENTS_KAFKA_ENABLED=true` (or `--dvine.events.kafka.enabled=true`). When it is off, no Kafka beans are created and DVINE behaves as before.
+The feature is off by default. Turn it on with `DVINE_EVENTS_KAFKA_ENABLED=true` (or `--dvine.events.kafka.enabled=true`), and point it at a broker with `SPRING_KAFKA_BOOTSTRAP_SERVERS` (default `localhost:29092`). When it is off, no Kafka beans are created and DVINE behaves as before.
 
 ## Design decisions
 
@@ -32,8 +32,8 @@ The feature is off by default. Turn it on with `DVINE_EVENTS_KAFKA_ENABLED=true`
 | Kafka delivers at least once | The listener claims `booking-confirmed:<reference>` in Redis (`SET NX`, 7-day expiry) before sending, so a redelivered event is skipped. If sending fails the claim is released, so a retry can try again. | `BookingConfirmationListener`, `RedisProcessedEventStore` |
 | Temporary failures (SES down) | Retried twice, one second apart. | `KafkaEventsConfig` |
 | Permanent failures | After the retries, the event goes to the dead-letter topic `dvine.booking-confirmed.DLT` for inspection and replay. Messages that can't be deserialised skip the retries. | `KafkaEventsConfig` |
-| Safe producer | `acks=all` with idempotence enabled. | `application.yml` |
-| Message format | JSON with type headers, trusted only for `com.dvineservice.event`. Avro with a schema registry would be the next step if other services consume these events. | `application.yml` |
+| Safe producer | `acks=all` with idempotence enabled. | `KafkaEventsConfig` |
+| Message format | JSON with type headers, trusted only for `com.dvineservice.event`. Set in code, not in `application.yml`, because the release JAR ships without that file. Avro with a schema registry would be the next step if other services consume these events. | `KafkaEventsConfig` |
 
 ## Run it locally
 
