@@ -55,9 +55,7 @@ import static org.mockito.Mockito.verify;
                 "dvine.events.kafka.enabled=true",
                 "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
                 "dvine.events.kafka.partitions=1",
-                "dvine.events.kafka.notifications-group=kafka-flow-test",
-                "logging.level.org.springframework.kafka.listener=DEBUG",
-                "logging.level.org.springframework.kafka.core=DEBUG"
+                "dvine.events.kafka.notifications-group=kafka-flow-test"
         })
 @EmbeddedKafka(partitions = 1)
 @DirtiesContext

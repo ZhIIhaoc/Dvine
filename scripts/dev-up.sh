@@ -87,7 +87,7 @@ start_services() {
 
     info "Creating Kafka topics"
     create_topic "$TOPIC"
-    create_topic "$TOPIC.DLT"
+    create_topic "$TOPIC-dlt"
 }
 
 print_next_steps() {

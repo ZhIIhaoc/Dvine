@@ -31,7 +31,7 @@ The feature is off by default. Turn it on with `DVINE_EVENTS_KAFKA_ENABLED=true`
 | Keep one booking's events in order | The booking reference is the message key, so its events always land on the same partition. | `KafkaBookingEventBridge` |
 | Kafka delivers at least once | The listener claims `booking-confirmed:<reference>` in Redis (`SET NX`, 7-day expiry) before sending, so a redelivered event is skipped. If sending fails the claim is released, so a retry can try again. | `BookingConfirmationListener`, `RedisProcessedEventStore` |
 | Temporary failures (SES down) | Retried twice, one second apart. | `KafkaEventsConfig` |
-| Permanent failures | After the retries, the event goes to the dead-letter topic `dvine.booking-confirmed.DLT` for inspection and replay. Messages that can't be deserialised skip the retries. | `KafkaEventsConfig` |
+| Permanent failures | After the retries, the event goes to the dead-letter topic `dvine.booking-confirmed-dlt` for inspection and replay. Messages that can't be deserialised skip the retries. | `KafkaEventsConfig` |
 | Safe producer | `acks=all` with idempotence enabled. | `KafkaEventsConfig` |
 | Message format | JSON with type headers, trusted only for `com.dvineservice.event`. Set in code, not in `application.yml`, because the release JAR ships without that file. Avro with a schema registry would be the next step if other services consume these events. | `KafkaEventsConfig` |
 

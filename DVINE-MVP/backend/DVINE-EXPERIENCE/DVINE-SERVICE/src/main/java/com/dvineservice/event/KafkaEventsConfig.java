@@ -4,6 +4,7 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -68,15 +69,16 @@ public class KafkaEventsConfig {
     public NewTopic bookingConfirmedDeadLetterTopic(
             @Value("${dvine.events.kafka.booking-confirmed-topic:" + BookingEventTopics.BOOKING_CONFIRMED + "}") String topic,
             @Value("${dvine.events.kafka.partitions:3}") int partitions) {
-        return TopicBuilder.name(topic + ".DLT").partitions(partitions).replicas(1).build();
+        return TopicBuilder.name(topic + BookingEventTopics.DEAD_LETTER_SUFFIX).partitions(partitions).replicas(1).build();
     }
 
     @Bean
     public CommonErrorHandler bookingEventErrorHandler(KafkaOperations<Object, Object> kafkaOperations,
                                                        @Value("${dvine.events.kafka.retries:2}") long retries) {
-        // By default the recoverer publishes to "<topic>.DLT" on the same partition, which the DLT topic above provides.
-        DefaultErrorHandler handler = new DefaultErrorHandler(
-                new DeadLetterPublishingRecoverer(kafkaOperations), new FixedBackOff(1000L, retries));
+        // Dead letters go to "<topic>-dlt" on the same partition. Set explicitly so it never depends on library defaults.
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaOperations,
+                (record, exception) -> new TopicPartition(record.topic() + BookingEventTopics.DEAD_LETTER_SUFFIX, record.partition()));
+        DefaultErrorHandler handler = new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, retries));
         handler.addNotRetryableExceptions(DeserializationException.class);
         return handler;
     }
